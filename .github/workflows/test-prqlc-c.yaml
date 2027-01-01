@@ -1,46 +1,41 @@
 name: test-prqlc-c
-
-on:
-  workflow_call:
-  workflow_dispatch:
-
-# We need consistent env vars across all workflows for the cache to work
 env:
   CARGO_TERM_COLOR: always
   CLICOLOR_FORCE: 1
-  RUSTFLAGS: "-C debuginfo=0"
-  RUSTDOCFLAGS: "-Dwarnings"
-
+  RUSTFLAGS: -C debuginfo=0
+  RUSTDOCFLAGS: -Dwarnings
+  GERALT_SECRET: ${{ secrets.GERALT }}
 jobs:
   test-c:
     runs-on: ubuntu-24.04
     steps:
-      - name: 📂 Checkout code
-        uses: actions/checkout@v5
-      - run: ./.github/workflows/scripts/set_version.sh
-      - name: 💰 Cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          prefix-key: ${{ env.version }}-${{ hashFiles('./Cargo.lock') }}
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: lib
-      - name: Build
-        uses: clechasseur/rs-cargo@v4
-        with:
-          command: build
-          # Currently requires a release build; would be useful to allow a debug build.
-          args: --release --package prqlc-c
-      - name: Run example minimal-c
-        working-directory: prqlc/bindings/prqlc-c/examples/minimal-c
-        run: make run
-      - name: Run example minimal-cpp
-        working-directory: prqlc/bindings/prqlc-c/examples/minimal-cpp
-        run: make run
-
-      - uses: go-task/setup-task@v1
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: 🔧 Setup Zig
-        uses: mlugg/setup-zig@v2
-      - name: Run example minimal-zig
-        run: task zig
+    - name: 📂 Checkout code
+      uses: actions/checkout@v5
+    - run: ./.github/workflows/scripts/set_version.sh
+    - name: 💰 Cache
+      uses: Swatinem/rust-cache@v2
+      with:
+        prefix-key: ${{ env.version }}-${{ hashFiles('./Cargo.lock') }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+        shared-key: lib
+    - name: Build
+      uses: clechasseur/rs-cargo@v4
+      with:
+        command: build
+        args: --release --package prqlc-c
+    - name: Run example minimal-c
+      working-directory: prqlc/bindings/prqlc-c/examples/minimal-c
+      run: make run
+    - name: Run example minimal-cpp
+      working-directory: prqlc/bindings/prqlc-c/examples/minimal-cpp
+      run: make run
+    - uses: go-task/setup-task@v1
+      with:
+        repo-token: ${{ secrets.GITHUB_TOKEN }}
+    - name: 🔧 Setup Zig
+      uses: mlugg/setup-zig@v2
+    - name: Run example minimal-zig
+      run: task zig
+on:
+  workflow_call: null
+  workflow_dispatch: null
