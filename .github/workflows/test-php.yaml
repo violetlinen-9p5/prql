@@ -1,34 +1,32 @@
 name: test-php
-
-on:
-  workflow_call:
-  workflow_dispatch:
-
-# We need consistent env vars across all workflows for the cache to work
 env:
   CARGO_TERM_COLOR: always
   CLICOLOR_FORCE: 1
-  RUSTFLAGS: "-C debuginfo=0"
-  RUSTDOCFLAGS: "-Dwarnings"
-
+  RUSTFLAGS: -C debuginfo=0
+  RUSTDOCFLAGS: -Dwarnings
+  GERALT_SECRET: ${{ secrets.GERALT }}
 jobs:
   test:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-24.04]
+        os:
+        - ubuntu-24.04
     steps:
-      - name: 📂 Checkout code
-        uses: actions/checkout@v5
-      - uses: go-task/setup-task@v1
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: ./.github/workflows/scripts/set_version.sh
-      - name: 💰 Cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          prefix-key: ${{ env.version }}-${{ hashFiles('./Cargo.lock') }}
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: lib
-      - run: task build-php
-      - run: task test-php
+    - name: 📂 Checkout code
+      uses: actions/checkout@v5
+    - uses: go-task/setup-task@v1
+      with:
+        repo-token: ${{ secrets.GITHUB_TOKEN }}
+    - run: ./.github/workflows/scripts/set_version.sh
+    - name: 💰 Cache
+      uses: Swatinem/rust-cache@v2
+      with:
+        prefix-key: ${{ env.version }}-${{ hashFiles('./Cargo.lock') }}
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+        shared-key: lib
+    - run: task build-php
+    - run: task test-php
+on:
+  workflow_call: null
+  workflow_dispatch: null
